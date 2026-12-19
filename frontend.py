@@ -1,4 +1,6 @@
+
 import streamlit as st
+from backend import train_model, analyze_account
 
 st.set_page_config(
     page_title="Savings Account Analyzer",
@@ -7,9 +9,23 @@ st.set_page_config(
 )
 
 st.title("🏦 Savings Account Behaviour Analyzer")
-st.write("Analyze customer account behaviour and identify unusual patterns.")
+
+st.write(
+    "Analyze customer account behaviour and identify unusual patterns."
+)
 
 st.divider()
+
+# Train Machine Learning Model
+@st.cache_resource
+def load_model():
+    return train_model()
+
+try:
+    scaler, model, group_names, threshold = load_model()
+except Exception as e:
+    st.error(f"Model loading error: {e}")
+    st.stop()
 
 # Dashboard
 st.subheader("📊 Project Overview")
@@ -24,6 +40,7 @@ st.divider()
 
 # Customer Input
 st.subheader("👤 Customer Account Details")
+
 st.write("Enter the account usage details below.")
 
 c1, c2 = st.columns(2)
@@ -67,26 +84,49 @@ with c2:
 
 st.divider()
 
+# Analyze Account
 if st.button("🔍 Analyze Account", use_container_width=True):
-    st.info("Backend and Machine Learning model will be connected here.")
+
+    values = {
+        "avg_balance": avg_balance,
+        "monthly_deposits": monthly_deposits,
+        "monthly_withdrawals": monthly_withdrawals,
+        "upi_transactions": upi_transactions,
+        "atm_visits": atm_visits
+    }
+
+    try:
+        group, status = analyze_account(
+            values,
+            scaler,
+            model,
+            group_names,
+            threshold
+        )
+
+        st.subheader("📋 Analysis Result")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.write("**Customer Group**")
+            st.success(group)
+
+        with col2:
+            st.write("**Account Status**")
+
+            if status == "Looks Usual":
+                st.success(status)
+            else:
+                st.warning(status)
+
+    except Exception as e:
+        st.error(f"Analysis error: {e}")
 
 st.divider()
 
-# Result Section
-st.subheader("📋 Analysis Result")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.write("**Customer Group**")
-    st.info("Waiting for analysis...")
-
-with col2:
-    st.write("**Account Status**")
-    st.warning("Waiting for analysis...")
-
 st.caption(
     "Note: This project uses simulated data. "
-    "Unusual means different from the identified groups, "
+    "Unusual means different from identified groups, "
     "not suspicious or fraudulent."
 )
